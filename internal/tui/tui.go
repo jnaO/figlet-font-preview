@@ -17,7 +17,6 @@ import (
 	"github.com/jnaO/figlet-font-preview/internal/action"
 	"github.com/jnaO/figlet-font-preview/internal/catalog"
 	"github.com/jnaO/figlet-font-preview/internal/display"
-	"github.com/jnaO/figlet-font-preview/internal/paint"
 )
 
 const (
@@ -70,11 +69,16 @@ type Model struct {
 
 	width, height int
 	ready         bool
+
+	liveTheme bool // follow colour-scheme reports (ThemeAuto)
 }
 
 // New builds the model and starts parsing every font in the background.
-// align and fill are the starting Align and Fill.
-func New(cat *catalog.Catalog, text string, align display.Align, fill bool) Model {
+// align and fill are the starting Align and Fill. theme is applied to
+// lipgloss before anything reads it; with ThemeAuto the program follows the
+// terminal's colour-scheme reports.
+func New(cat *catalog.Catalog, text string, align display.Align, fill bool, theme Theme) Model {
+	applyTheme(theme)
 	ti := textarea.New()
 	ti.ShowLineNumbers = false
 	ti.EndOfBufferCharacter = ' '
@@ -104,16 +108,14 @@ func New(cat *catalog.Catalog, text string, align display.Align, fill bool) Mode
 	}
 	m.state.Align = align
 	m.state.Fill = fill
-	m.state.Paint.Background.From, m.state.Paint.Background.To = themeSeed()
-	if !lipgloss.HasDarkBackground() {
-		m.state.Paint.Floor = paint.Floor{Ratio: lightFloor, Theme: m.state.Paint.Background.From}
-	}
+	m.liveTheme = theme == ThemeAuto
+	m.themePaint(m.state.Paint.Background.From, m.state.Paint.Background.To)
 	m.items = m.state.Sidebar()
 	return m
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(textarea.Blink, tick())
+	return tea.Batch(textarea.Blink, tick(), m.enableSchemeReports())
 }
 
 func tick() tea.Cmd {
@@ -174,6 +176,12 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyMsg:
 		return m.handleKey(msg)
+	}
+	if dark, ok := schemeReport(msg); ok {
+		if m.liveTheme {
+			m.setDark(dark)
+		}
+		return m, nil
 	}
 
 	var cmd tea.Cmd

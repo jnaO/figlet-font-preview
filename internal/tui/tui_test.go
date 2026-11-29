@@ -124,7 +124,7 @@ func testModel(t *testing.T, n int) Model {
 			t.Fatal(err)
 		}
 	}
-	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft, true)
+	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft, true, ThemeAuto)
 	m.state.Collapse = false // the fixtures are identical copies of one font
 	<-m.loaded
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
@@ -286,7 +286,7 @@ func TestCopyFillFontFilled(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "relief.flf"), data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	m := New(catalog.Discover([]string{dir}), "jnaO", display.AlignCenter, true)
+	m := New(catalog.Discover([]string{dir}), "jnaO", display.AlignCenter, true, ThemeAuto)
 	<-m.loaded
 	m = resize(m, 100, 30)
 	w := m.previewWidth()
@@ -992,10 +992,10 @@ func TestCollapseStartsOnAndFoldsIdenticalFonts(t *testing.T) {
 	if len(m.items) != 1 || m.items[0].Dups != 3 {
 		t.Fatalf("items %+v, want one row with 3 duplicates", m.items)
 	}
-	if New(m.cat, "ab", display.AlignLeft, false).state.Fill {
+	if New(m.cat, "ab", display.AlignLeft, false, ThemeAuto).state.Fill {
 		t.Fatal("New with fill false should start with Fill off")
 	}
-	if !New(m.cat, "ab", display.AlignLeft, true).state.Collapse {
+	if !New(m.cat, "ab", display.AlignLeft, true, ThemeAuto).state.Collapse {
 		t.Fatal("a fresh model should start with Collapse on")
 	}
 }

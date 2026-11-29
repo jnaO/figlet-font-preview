@@ -150,11 +150,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	tui.ApplyTheme(theme)
 
 	cat := catalog.Discover(roots)
-	p := tea.NewProgram(tui.New(cat, text, opts.align, !opts.noFill), tea.WithAltScreen(), tea.WithMouseCellMotion())
-	if _, err := p.Run(); err != nil {
+	p := tea.NewProgram(tui.New(cat, text, opts.align, !opts.noFill, theme), tea.WithAltScreen(), tea.WithMouseCellMotion())
+	_, err = p.Run()
+	fmt.Print(tui.ExitSequence(theme))
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
