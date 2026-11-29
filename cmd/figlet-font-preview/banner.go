@@ -77,7 +77,7 @@ func versionLines(f *figfont.Font, line string, width int) []string {
 	if f == nil {
 		return []string{line}
 	}
-	rows := figfont.Center(f.Render(bannerText, width), f.Height, width)
+	rows := figfont.Center(f.Render(bannerText, width), f.Height, width, f.Fill)
 	for i, r := range rows {
 		rows[i] = strings.TrimRight(r, " ")
 	}

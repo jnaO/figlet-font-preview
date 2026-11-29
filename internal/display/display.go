@@ -44,13 +44,14 @@ func (a Align) String() string {
 	return "left"
 }
 
-// Apply pads each block of height rows in lines to this alignment within width.
-func (a Align) Apply(lines []string, height, width int) []string {
+// Apply places the ink of each block of height rows in lines at this
+// alignment within width; fill (figfont.Font.Fill) is not ink.
+func (a Align) Apply(lines []string, height, width int, fill rune) []string {
 	switch a {
 	case AlignCenter:
-		return figfont.Center(lines, height, width)
+		return figfont.Center(lines, height, width, fill)
 	case AlignRight:
-		return figfont.Right(lines, height, width)
+		return figfont.Right(lines, height, width, fill)
 	}
 	return lines
 }

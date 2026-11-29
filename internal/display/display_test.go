@@ -75,7 +75,7 @@ func TestAlignApply(t *testing.T) {
 		{AlignRight, []string{"      ab", "      abcd", "         x", "         x"}},
 	}
 	for _, c := range cases {
-		if got := c.a.Apply(lines, 2, 10); !reflect.DeepEqual(got, c.want) {
+		if got := c.a.Apply(lines, 2, 10, 0); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%v: got %q, want %q", c.a, got, c.want)
 		}
 	}
