@@ -973,6 +973,9 @@ func TestCollapseStartsOnAndFoldsIdenticalFonts(t *testing.T) {
 	if len(m.items) != 1 || m.items[0].Dups != 3 {
 		t.Fatalf("items %+v, want one row with 3 duplicates", m.items)
 	}
+	if New(m.cat, "ab", display.AlignLeft, false).state.Fill {
+		t.Fatal("New with fill false should start with Fill off")
+	}
 	if !New(m.cat, "ab", display.AlignLeft, true).state.Collapse {
 		t.Fatal("a fresh model should start with Collapse on")
 	}
