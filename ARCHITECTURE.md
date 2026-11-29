@@ -25,7 +25,7 @@ Nothing below `internal/tui` imports Bubble Tea, bubbles or lipgloss (check: `go
 .goreleaser.yaml                  release builds (CGO off; darwin/linux/windows × amd64/arm64; -X main.version), darwin
                                   sign + notarize (quill, after build and before archiving; off in snapshots), archives
                                   (with man/, completions/ and THIRD_PARTY_NOTICES), checksums, homebrew_casks → jnaO/homebrew-tap (HOMEBREW_TAP_TOKEN, figlet dependency, manpage + bash/zsh/fish completion stanzas)
-cmd/figlet-font-preview/main.go   registerFlags(fs) defines the flags into one options struct (--font-dir repeatable, --center/--right write one display.Align, the last one given wins, --no-fill, --version: -X main.version ldflag, else build-info module version, else "dev"), positional text (default "Hello"); roots = catalog.DefaultRoots() + --font-dir; --version on a terminal prints the banner (printVersion: term.IsTerminal/GetSize, else the plain line)
+cmd/figlet-font-preview/main.go   registerFlags(fs) defines the flags into one options struct (--font-dir repeatable, --center/--right write one display.Align, the last one given wins, --no-fill, --theme (else $FIGLET_FONT_PREVIEW_THEME; resolveTheme, then tui.ApplyTheme before tui.New), --version: -X main.version ldflag, else build-info module version, else "dev"), positional text (default "Hello"); roots = catalog.DefaultRoots() + --font-dir; --version on a terminal prints the banner (printVersion: term.IsTerminal/GetSize, else the plain line)
 cmd/figlet-font-preview/banner.go the --version banner: bannerFont(cat, width) picks AMC AAA01 (from the roots, measured at call time, used when widestWord fits), else the
                                   embedded banner/small/mini by bannerTable (min width = widestWord, drift-tested), else none; versionLines centres and appends the version
 cmd/figlet-font-preview/fonts/    banner.flf, small.flf, mini.flf: FIGlet 2.2.5 fonts, byte for byte, go:embed'd (BSD-3 notice in THIRD_PARTY_NOTICES)
@@ -102,6 +102,9 @@ internal/tui/
   lolcat.go        the cursor font's colouring from State.Paint: per-rune Rainbow, background flat (theme tint or From)
                    or per cell over preview width × block rows (linear/radial); bgStyle for its header row
   styles.go        all lipgloss styles (adaptive light/dark); tintColour + themeSeed (background sliders start at the tint)
+  theme.go         Theme (auto/light/dark), ParseTheme, ApplyTheme: light/dark set the default lipgloss renderer's background
+                   explicitly; auto keeps lipgloss/termenv detection (OSC 11 reply, else COLORFGBG, else black = dark), which
+                   runs once, at the first HasDarkBackground call (themeSeed in New)
 ```
 
 ## Patterns
