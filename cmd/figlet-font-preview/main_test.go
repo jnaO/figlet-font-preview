@@ -2,6 +2,7 @@ package main
 
 import (
 	"flag"
+	"io"
 	"os"
 	"runtime"
 	"runtime/debug"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/jnaO/figlet-font-preview/internal/catalog"
 	"github.com/jnaO/figlet-font-preview/internal/display"
+	"github.com/jnaO/figlet-font-preview/internal/tui"
 )
 
 func TestResolveVersion(t *testing.T) {
@@ -95,6 +97,43 @@ func TestNoFillFlag(t *testing.T) {
 		if o.noFill != want {
 			t.Errorf("%q: noFill = %v, want %v", args, o.noFill, want)
 		}
+	}
+}
+
+func TestThemeFlag(t *testing.T) {
+	cases := []struct {
+		env  string
+		args []string
+		want tui.Theme
+	}{
+		{"", nil, tui.ThemeAuto},
+		{"", []string{"--theme", "light"}, tui.ThemeLight},
+		{"", []string{"--theme=dark"}, tui.ThemeDark},
+		{"light", nil, tui.ThemeLight},
+		{"light", []string{"--theme", "auto"}, tui.ThemeAuto},
+		{"bogus", []string{"--theme", "dark"}, tui.ThemeDark},
+	}
+	for _, c := range cases {
+		t.Setenv(themeEnv, c.env)
+		fs := flag.NewFlagSet("figlet-font-preview", flag.ContinueOnError)
+		o := registerFlags(fs)
+		if err := fs.Parse(c.args); err != nil {
+			t.Fatalf("env %q %v: %v", c.env, c.args, err)
+		}
+		got, err := o.resolveTheme()
+		if err != nil || got != c.want {
+			t.Errorf("env %q %v: theme = %v, %v; want %v", c.env, c.args, got, err, c.want)
+		}
+	}
+	fs := flag.NewFlagSet("figlet-font-preview", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	registerFlags(fs)
+	if err := fs.Parse([]string{"--theme", "blue"}); err == nil {
+		t.Error("--theme blue should fail to parse")
+	}
+	t.Setenv(themeEnv, "blue")
+	if _, err := registerFlags(flag.NewFlagSet("x", flag.ContinueOnError)).resolveTheme(); err == nil {
+		t.Errorf("%s=blue should be an error", themeEnv)
 	}
 }
 

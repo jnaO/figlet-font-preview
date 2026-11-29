@@ -51,8 +51,11 @@ figlet-font-preview --font-dir ~/fonts    # also search ~/fonts (repeatable)
 figlet-font-preview --center Hello        # centre the text in the preview
 figlet-font-preview --right Hello         # right-align it; the last of --center / --right wins
 figlet-font-preview --no-fill Hello       # start with Fill background off
+figlet-font-preview --theme light         # light-terminal colours (auto, light or dark; default auto)
 figlet-font-preview --version             # banner on a terminal; plain version line otherwise
 ```
+
+`--theme auto` (the default) asks the terminal for its background colour (OSC 11), then reads `COLORFGBG`, and uses the dark colours when neither answers, as with many multiplexers. On such a terminal set `--theme light` or `--theme dark`, or `FIGLET_FONT_PREVIEW_THEME=light` in the environment; the flag wins over the variable.
 
 ### Which fonts are shown
 
