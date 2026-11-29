@@ -72,14 +72,14 @@ func TestRenderBackgrounds(t *testing.T) {
 
 func TestRenderFloor(t *testing.T) {
 	tint := paint.RGB{R: 0xEE, G: 0xF0, B: 0xF6}
-	white := paint.RGB{R: 255, G: 255, B: 255}
+	grey := paint.RGB{R: 200, G: 200, B: 200} // darker than the tint
 	lines := []string{strings.Repeat("#", 60), strings.Repeat("#", 60)}
 	for _, c := range []struct {
 		bg paint.Background
 		on paint.RGB
 	}{
 		{paint.Background{Mode: paint.Theme}, tint},
-		{paint.Background{Mode: paint.Solid, From: white}, white},
+		{paint.Background{Mode: paint.Solid, From: grey}, grey},
 	} {
 		st := paint.Default()
 		st.Background = c.bg

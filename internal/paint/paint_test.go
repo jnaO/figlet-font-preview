@@ -134,7 +134,7 @@ func TestLegibleOnLight(t *testing.T) {
 			}
 		}
 	}
-	if c := (RGB{255, 255, 0}); Legible(c, RGB{0x32, 0x38, 0x46}, 3) != c {
+	if c := (RGB{130, 130, 130}); Legible(c, RGB{100, 100, 100}, 3) != c {
 		t.Error("a background darker than the colour must leave it alone")
 	}
 }
