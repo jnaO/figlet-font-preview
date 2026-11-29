@@ -102,7 +102,7 @@ internal/tui/
                    in exportDir (a var tests replace); safeName for font names with '/'
   nofonts.go       noFontsMessage: the empty-catalog preview (searched roots, per-GOOS install hint, fontSources
                    links mirrored in README.md, disclaimer)
-  lolcat.go        the cursor font's colouring from State.Paint: per-rune Rainbow, background flat (theme tint or From)
+  lolcat.go        the cursor font's colouring from State.Paint: per-rune Paint.Ink on the cell's background, background flat (theme tint or From)
                    or per cell over preview width × block rows (linear/radial); bgStyle for its header row
   styles.go        all lipgloss styles (adaptive light/dark); tintColour + themeSeed (background sliders start at the tint);
                    lightFloor: New sets State.Paint.Floor{lightFloor, tint} only on a light background (dark: no floor)
