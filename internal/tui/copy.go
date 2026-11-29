@@ -46,7 +46,7 @@ func (m Model) cursorBlock() (block, string) {
 		return block{}, name + " is not loaded"
 	}
 	w := m.previewWidth()
-	lines := m.state.Align.Apply(f.Render(m.state.Text, w), f.Height, w, f.Fill)
+	lines := m.state.Render(f, w)
 	out, top, left := figfont.TrimBlock(lines)
 	return block{name, out, top, left}, ""
 }
