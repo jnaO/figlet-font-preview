@@ -55,7 +55,7 @@ figlet-font-preview --theme light         # light-terminal colours (auto, light 
 figlet-font-preview --version             # banner on a terminal; plain version line otherwise
 ```
 
-`--theme auto` (the default) asks the terminal for its background colour (OSC 11), then reads `COLORFGBG`, and uses the dark colours when neither answers, as with many multiplexers. On such a terminal set `--theme light` or `--theme dark`, or `FIGLET_FONT_PREVIEW_THEME=light` in the environment; the flag wins over the variable.
+`--theme auto` (the default) asks the terminal for its background colour (OSC 11) at start, then reads `COLORFGBG`, and uses the dark colours when neither answers, as with many multiplexers. While running it follows the terminal's light/dark switches on terminals that send colour-scheme reports (mode 2031); elsewhere a switch takes effect on the next start. On such a terminal set `--theme light` or `--theme dark`, or `FIGLET_FONT_PREVIEW_THEME=light` in the environment; the flag wins over the variable. A set theme does not follow the terminal's switches.
 
 ### Which fonts are shown
 

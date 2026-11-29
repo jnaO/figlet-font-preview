@@ -72,6 +72,15 @@ asks the terminal for its background colour (OSC 11), then reads
 .BR COLORFGBG ,
 and uses the dark colours when neither answers,
 as with many multiplexers.
+While running,
+.B auto
+switches between the light and dark colours when the terminal sends
+colour\-scheme reports (DEC private mode 2031, which the program sets
+and resets on exit).
+.B light
+and
+.B dark
+do not follow the terminal.
 Overrides
 .BR FIGLET_FONT_PREVIEW_THEME .
 .TP
