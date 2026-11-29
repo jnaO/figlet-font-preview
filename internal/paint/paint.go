@@ -116,10 +116,74 @@ func (b Background) LinearVector() (x1, y1, x2, y2 float64) {
 	return .5 - c/2, .5 - s/2, .5 + c/2, .5 + s/2
 }
 
+// Floor is a minimum contrast for glyph colours on backgrounds lighter than
+// them. Ratio 0 turns it off; Theme is the background Theme mode stands for.
+type Floor struct {
+	Ratio float64
+	Theme RGB
+}
+
 // Style is the full colouring of a render.
 type Style struct {
 	Rainbow    Rainbow
 	Background Background
+	Floor      Floor
+}
+
+// Ink returns the colour of the rune at row, col on background bg (ok false
+// means Theme mode, which stands for Floor.Theme): Rainbow.At, passed through
+// Legible when Floor.Ratio is set.
+func (s Style) Ink(row, col int, bg RGB, ok bool) RGB {
+	c := s.Rainbow.At(row, col)
+	if s.Floor.Ratio <= 0 {
+		return c
+	}
+	if !ok {
+		bg = s.Floor.Theme
+	}
+	return Legible(c, bg, s.Floor.Ratio)
+}
+
+// luminance is the WCAG 2 relative luminance of c.
+func luminance(c RGB) float64 {
+	ch := func(v uint8) float64 {
+		x := float64(v) / 255
+		if x <= 0.04045 {
+			return x / 12.92
+		}
+		return math.Pow((x+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(c.R) + 0.7152*ch(c.G) + 0.0722*ch(c.B)
+}
+
+// Contrast is the WCAG 2 contrast ratio of a and b, from 1 to 21.
+func Contrast(a, b RGB) float64 {
+	la, lb := luminance(a), luminance(b)
+	return (math.Max(la, lb) + 0.05) / (math.Min(la, lb) + 0.05)
+}
+
+// Legible returns c scaled toward black, every channel by the same factor
+// (the hue is kept), by the least amount that gives a contrast of at least
+// ratio against bg, or black when no factor reaches it. c is returned
+// unchanged when it already has that contrast or bg is not lighter than c.
+func Legible(c, bg RGB, ratio float64) RGB {
+	if luminance(bg) <= luminance(c) || Contrast(c, bg) >= ratio {
+		return c
+	}
+	scale := func(k float64) RGB {
+		ch := func(v uint8) uint8 { return uint8(math.Floor(float64(v) * k)) }
+		return RGB{ch(c.R), ch(c.G), ch(c.B)}
+	}
+	lo, hi := 0.0, 1.0 // scale(lo) meets ratio; scale(hi) does not
+	for range 30 {
+		mid := (lo + hi) / 2
+		if Contrast(scale(mid), bg) >= ratio {
+			lo = mid
+		} else {
+			hi = mid
+		}
+	}
+	return scale(lo)
 }
 
 // Default is today's look: the default rainbow on the theme background.

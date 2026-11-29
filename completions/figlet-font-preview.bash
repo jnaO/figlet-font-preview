@@ -26,6 +26,10 @@ _figlet_font_preview() {
             _figlet_font_preview_reply -d -- "$cur"
             return 0
             ;;
+        --theme | -theme)
+            _figlet_font_preview_reply -W 'auto light dark' -- "$cur"
+            return 0
+            ;;
     esac
 
     case $cur in
@@ -33,8 +37,12 @@ _figlet_font_preview() {
             _figlet_font_preview_reply -d -- "${cur#--font-dir=}"
             return 0
             ;;
+        --theme=*)
+            _figlet_font_preview_reply -W 'auto light dark' -- "${cur#--theme=}"
+            return 0
+            ;;
         -*)
-            _figlet_font_preview_reply -W '--center --right --font-dir --help --version' -- "$cur"
+            _figlet_font_preview_reply -W '--center --right --no-fill --theme --font-dir --help --version' -- "$cur"
             ;;
         *)
             COMPREPLY=()

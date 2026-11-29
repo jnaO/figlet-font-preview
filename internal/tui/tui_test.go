@@ -124,7 +124,7 @@ func testModel(t *testing.T, n int) Model {
 			t.Fatal(err)
 		}
 	}
-	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft)
+	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft, true, ThemeAuto)
 	m.state.Collapse = false // the fixtures are identical copies of one font
 	<-m.loaded
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
@@ -258,6 +258,52 @@ func TestStyleAlignCycler(t *testing.T) {
 	}
 }
 
+func TestStyleFillToggle(t *testing.T) {
+	m := toOption(t, settle(key(resize(testModel(t, 3), 100, 30), "ctrl+o")), optFill)
+	if !m.state.Fill || !strings.Contains(m.styleView(), "[x] Fill background") {
+		t.Fatal("Fill should start on and read [x] Fill background")
+	}
+	if m = key(m, "space"); m.state.Fill || !strings.Contains(m.styleView(), "[ ] Fill background") {
+		t.Fatal("space should turn Fill off")
+	}
+	if m = key(m, "left"); m.state.Fill {
+		t.Fatal("left should not turn Fill on")
+	}
+	if m = key(m, "right"); !m.state.Fill {
+		t.Fatal("right should turn Fill on")
+	}
+}
+
+func TestCopyFillFontFilled(t *testing.T) {
+	var got string
+	writeClipboard = func(s string) error { got = s; return nil }
+	t.Cleanup(func() { writeClipboard = clipboard.WriteAll })
+	data, err := os.ReadFile("../figfont/testdata/slant-relief.flf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "relief.flf"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(catalog.Discover([]string{dir}), "jnaO", display.AlignCenter, true, ThemeAuto)
+	<-m.loaded
+	m = resize(m, 100, 30)
+	w := m.previewWidth()
+	for _, fill := range []bool{true, false} {
+		m.state.Fill = fill
+		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlY})
+		next.(Model).Update(cmd())
+		rows := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
+		for i, row := range rows {
+			filled := len([]rune(row)) == w && !strings.ContainsRune(row, ' ')
+			if filled != fill {
+				t.Errorf("fill %v: row %d (%d columns of %d) is %q", fill, i, len([]rune(row)), w, row)
+			}
+		}
+	}
+}
+
 // toOption moves the matching pane's cursor onto the first row of kind k and focuses it.
 func toOption(t *testing.T, m Model, k optKind) Model {
 	t.Helper()
@@ -381,6 +427,25 @@ func TestLolcatBackgroundModes(t *testing.T) {
 	fg := st.Rainbow.At(0, 1)
 	if want := fmt.Sprintf("38;2;%d;%d;%d", fg.R, fg.G, fg.B); !strings.Contains(lin, want) {
 		t.Fatalf("rune (0,1) lacks rainbow colour %s", want)
+	}
+}
+
+func TestLolcatFloor(t *testing.T) {
+	trueColour(t)
+	tint := paint.RGB{R: 0xEE, G: 0xF0, B: 0xF6}
+	for _, bg := range []paint.Background{{Mode: paint.Theme}, {Mode: paint.Solid, From: paint.RGB{R: 255, G: 255, B: 255}}} {
+		st := paint.Default()
+		st.Background = bg
+		st.Floor = paint.Floor{Ratio: 3, Theme: tint}
+		cell, ok := bg.At(0, 0, 6, 1)
+		fg := st.Ink(0, 0, cell, ok)
+		if fg == st.Rainbow.At(0, 0) {
+			t.Fatalf("%v: the floor should darken rune (0,0)", bg.Mode)
+		}
+		out := strings.Join(lolcat([]string{"ab"}, 6, st), "")
+		if want := fmt.Sprintf("38;2;%d;%d;%d", fg.R, fg.G, fg.B); !strings.Contains(out, want) {
+			t.Fatalf("%v: rune (0,0) lacks the floored colour %s: %q", bg.Mode, want, out)
+		}
 	}
 }
 
@@ -927,7 +992,10 @@ func TestCollapseStartsOnAndFoldsIdenticalFonts(t *testing.T) {
 	if len(m.items) != 1 || m.items[0].Dups != 3 {
 		t.Fatalf("items %+v, want one row with 3 duplicates", m.items)
 	}
-	if !New(m.cat, "ab", display.AlignLeft).state.Collapse {
+	if New(m.cat, "ab", display.AlignLeft, false, ThemeAuto).state.Fill {
+		t.Fatal("New with fill false should start with Fill off")
+	}
+	if !New(m.cat, "ab", display.AlignLeft, true, ThemeAuto).state.Collapse {
 		t.Fatal("a fresh model should start with Collapse on")
 	}
 }

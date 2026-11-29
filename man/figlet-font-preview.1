@@ -4,6 +4,9 @@ figlet-font-preview \- preview text in every installed FIGlet and TOIlet font
 .SH SYNOPSIS
 .B figlet-font-preview
 .RB [ \-\-center " | " \-\-right ]
+.RB [ \-\-no\-fill ]
+.RB [ \-\-theme
+.IR auto | light | dark ]
 .RB [ \-\-font\-dir
 .IR DIR ]...
 .RI [ text ]
@@ -37,6 +40,17 @@ Centre the rendered text in the preview.
 .B \-\-right
 Right-align the rendered text in the preview.
 The default is left; when several of these flags are given, the last one wins.
+Alignment places a font's ink (every cell other than a space and the
+font's fill character), not its blank margins.
+.TP
+.B \-\-no\-fill
+Start with Fill background off.
+A font has a fill character when every row of its space glyph is drawn
+with one character other than a space or hardblank
+(for example
+.B _
+in Relief and Slant Relief).
+With Fill on, every row of such a font is padded edge to edge with it.
 .TP
 .BI \-\-font\-dir " DIR"
 Also search
@@ -46,6 +60,29 @@ May be repeated.
 .B \-\-font\-dir=\c
 .I DIR
 is accepted too.
+.TP
+.BI \-\-theme " THEME"
+.B light
+or
+.B dark
+uses the colours for that terminal background.
+The default,
+.BR auto ,
+asks the terminal for its background colour (OSC 11), then reads
+.BR COLORFGBG ,
+and uses the dark colours when neither answers,
+as with many multiplexers.
+While running,
+.B auto
+switches between the light and dark colours when the terminal sends
+colour\-scheme reports (DEC private mode 2031, which the program sets
+and resets on exit).
+.B light
+and
+.B dark
+do not follow the terminal.
+Overrides
+.BR FIGLET_FONT_PREVIEW_THEME .
 .TP
 .B \-\-version
 Print the version and exit.
@@ -196,6 +233,10 @@ Change the row.
 .TP
 .BR left ", " right ", " h ", " l
 Change Align, the background Mode, or a slider's value.
+.B right
+and
+.B l
+also turn Fill background on or off.
 .TP
 .B esc
 Go to the Fonts list, leaving the pane open.
@@ -203,6 +244,16 @@ Below 79 columns Style closes so the Fonts pane can show.
 .TP
 .B ctrl+o
 Close the pane.
+.SH ENVIRONMENT
+.TP
+.B FIGLET_FONT_PREVIEW_THEME
+The theme when
+.B \-\-theme
+is not given:
+.BR auto ,
+.B light
+or
+.BR dark .
 .SH FILES
 Fonts are read from these directories when they exist:
 .RS

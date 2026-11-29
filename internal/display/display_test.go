@@ -2,7 +2,10 @@ package display
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/jnaO/figlet-font-preview/internal/figfont"
 )
 
 var fonts = []string{"banner", "big", "slant", "smslant", "standard"}
@@ -75,7 +78,7 @@ func TestAlignApply(t *testing.T) {
 		{AlignRight, []string{"      ab", "      abcd", "         x", "         x"}},
 	}
 	for _, c := range cases {
-		if got := c.a.Apply(lines, 2, 10); !reflect.DeepEqual(got, c.want) {
+		if got := c.a.Apply(lines, 2, 10, 0); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%v: got %q, want %q", c.a, got, c.want)
 		}
 	}
@@ -84,6 +87,40 @@ func TestAlignApply(t *testing.T) {
 	}
 	if !New(fonts, "").Collapse {
 		t.Error("Collapse should default to on")
+	}
+}
+
+func TestStateRenderFill(t *testing.T) {
+	font := func(path string) *figfont.Font {
+		f, err := figfont.ParseFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	relief, tiny := font("../figfont/testdata/slant-relief.flf"), font("../figfont/testdata/tiny.flf")
+	s := New(fonts, "jnaO")
+	if !s.Fill {
+		t.Fatal("Fill should default to on")
+	}
+	for _, a := range []Align{AlignLeft, AlignCenter, AlignRight} {
+		s.Align = a
+		for i, row := range s.Render(relief, 60) {
+			if len([]rune(row)) != 60 || strings.ContainsRune(row, ' ') {
+				t.Errorf("%v row %d not filled to 60: %q", a, i, row)
+			}
+		}
+	}
+	s.Align = AlignCenter
+	s.Fill = false
+	want := s.Align.Apply(relief.Render("jnaO", 60), relief.Height, 60, relief.Fill)
+	if got := s.Render(relief, 60); !reflect.DeepEqual(got, want) {
+		t.Errorf("fill off: got %q, want %q", got, want)
+	}
+	s.Fill = true
+	s.Text = "ab"
+	if got := s.Render(tiny, 10); !reflect.DeepEqual(got, []string{"   a|b|", "   a|b|"}) {
+		t.Errorf("a font without a fill: got %q", got)
 	}
 }
 

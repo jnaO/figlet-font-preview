@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"unicode/utf8"
 )
 
@@ -46,6 +47,7 @@ type Font struct {
 	Layout         int // full_layout, derived from old_layout when absent
 	PrintDirection int // 0 left-to-right, 1 right-to-left
 	Toilet         bool
+	Fill           rune // the space glyph's background character (see fillChar), or 0
 
 	glyphs map[rune][][]rune
 }
@@ -179,7 +181,32 @@ func parse(r *lineReader) (*Font, error) {
 		}
 		f.glyphs[rune(code)] = f.readGlyph(r, maxLen)
 	}
+	f.Fill = f.fillChar()
 	return f, nil
+}
+
+// fillChar returns the only character other than space and hardblank in the
+// space glyph when every row of the glyph contains it, or 0.
+func (f *Font) fillChar() rune {
+	var fill rune
+	rows := f.glyph(' ')
+	for _, row := range rows {
+		for _, c := range row {
+			switch {
+			case c == ' ' || c == f.Hardblank || c == fill:
+			case fill != 0:
+				return 0
+			default:
+				fill = c
+			}
+		}
+	}
+	for _, row := range rows {
+		if !slices.Contains(row, fill) {
+			return 0
+		}
+	}
+	return fill
 }
 
 // readGlyph reads Height rows and strips trailing whitespace and endmarks.

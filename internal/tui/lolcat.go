@@ -32,12 +32,12 @@ func lolcat(lines []string, width int, st paint.Style) []string {
 		var b strings.Builder
 		cell := func(col int, r rune) {
 			s := base
+			c, ok := bg.At(col, row, width, len(lines))
 			if !flat {
-				c, _ := bg.At(col, row, width, len(lines))
 				s = lipgloss.NewStyle().Background(colour(c))
 			}
 			if r != ' ' {
-				s = s.Foreground(colour(st.Rainbow.At(row, col)))
+				s = s.Foreground(colour(st.Ink(row, col, c, ok)))
 			}
 			b.WriteString(s.Render(string(r)))
 		}

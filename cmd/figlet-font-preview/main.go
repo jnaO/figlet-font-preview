@@ -67,15 +67,45 @@ func (f alignFlag) Set(v string) error {
 	return nil
 }
 
+// themeEnv names the environment variable --theme overrides.
+const themeEnv = "FIGLET_FONT_PREVIEW_THEME"
+
+// options holds the parsed command-line flags.
+type options struct {
+	dirs     dirList
+	align    display.Align
+	noFill   bool
+	theme    tui.Theme
+	themeSet bool // --theme was given
+	version  bool
+}
+
+// resolveTheme returns --theme when given, else the theme named by themeEnv.
+func (o *options) resolveTheme() (tui.Theme, error) {
+	if o.themeSet {
+		return o.theme, nil
+	}
+	t, err := tui.ParseTheme(os.Getenv(themeEnv))
+	if err != nil {
+		return t, fmt.Errorf("%s: %w", themeEnv, err)
+	}
+	return t, nil
+}
+
 // registerFlags defines the command-line flags on fs.
-func registerFlags(fs *flag.FlagSet) (dirs *dirList, align *display.Align, showVersion *bool) {
-	dirs = new(dirList)
-	fs.Var(dirs, "font-dir", "extra directory to search for fonts (repeatable)")
-	align = new(display.Align)
-	fs.Var(alignFlag{align, display.AlignCenter}, "center", "centre the rendered text in the preview")
-	fs.Var(alignFlag{align, display.AlignRight}, "right", "right-align the rendered text in the preview")
-	showVersion = fs.Bool("version", false, "print version and exit")
-	return dirs, align, showVersion
+func registerFlags(fs *flag.FlagSet) *options {
+	o := new(options)
+	fs.Var(&o.dirs, "font-dir", "extra directory to search for fonts (repeatable)")
+	fs.Var(alignFlag{&o.align, display.AlignCenter}, "center", "centre the rendered text in the preview")
+	fs.Var(alignFlag{&o.align, display.AlignRight}, "right", "right-align the rendered text in the preview")
+	fs.BoolVar(&o.noFill, "no-fill", false, "start with Fill background off")
+	fs.Func("theme", "colours for a light or dark terminal: auto, light or dark (default auto, or $"+themeEnv+")", func(s string) error {
+		t, err := tui.ParseTheme(s)
+		o.theme, o.themeSet = t, true
+		return err
+	})
+	fs.BoolVar(&o.version, "version", false, "print version and exit")
+	return o
 }
 
 // printVersion prints line, as a centred banner above it when stdout is a
@@ -96,15 +126,15 @@ func printVersion(roots []string, line string) {
 }
 
 func main() {
-	dirs, align, showVersion := registerFlags(flag.CommandLine)
+	opts := registerFlags(flag.CommandLine)
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: figlet-font-preview [--center | --right] [--font-dir DIR]... [text]\n\n")
+		fmt.Fprintf(os.Stderr, "usage: figlet-font-preview [--center | --right] [--no-fill] [--theme auto|light|dark] [--font-dir DIR]... [text]\n\n")
 		flag.PrintDefaults()
 		fmt.Fprintf(os.Stderr, "\nDefault font roots: %s\n", strings.Join(catalog.DefaultRoots(), ", "))
 	}
 	flag.Parse()
-	roots := append(catalog.DefaultRoots(), *dirs...)
-	if *showVersion {
+	roots := append(catalog.DefaultRoots(), opts.dirs...)
+	if opts.version {
 		info, ok := debug.ReadBuildInfo()
 		printVersion(roots, "figlet-font-preview "+resolveVersion(version, info, ok))
 		return
@@ -115,9 +145,17 @@ func main() {
 		text = strings.Join(flag.Args(), " ")
 	}
 
+	theme, err := opts.resolveTheme()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+
 	cat := catalog.Discover(roots)
-	p := tea.NewProgram(tui.New(cat, text, *align), tea.WithAltScreen(), tea.WithMouseCellMotion())
-	if _, err := p.Run(); err != nil {
+	p := tea.NewProgram(tui.New(cat, text, opts.align, !opts.noFill, theme), tea.WithAltScreen(), tea.WithMouseCellMotion())
+	_, err = p.Run()
+	fmt.Print(tui.ExitSequence(theme))
+	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

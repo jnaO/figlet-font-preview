@@ -1,5 +1,11 @@
 # figlet-font-preview
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/logo-light.svg">
+  <img alt="figlet-font-preview rendered in the Slant Relief font" src=".github/assets/logo-light.svg">
+</picture>
+
 An interactive figlet font renderer: type a short text and see it rendered in every FIGlet and TOIlet font installed on your computer, with a fuzzy-searchable, multi-select font sidebar for comparing fonts side by side.
 
 It renders fonts itself, so the `figlet` program does not need to be installed. Only the font files do.
@@ -50,8 +56,12 @@ figlet-font-preview $'two\nlines'         # multiline initial text
 figlet-font-preview --font-dir ~/fonts    # also search ~/fonts (repeatable)
 figlet-font-preview --center Hello        # centre the text in the preview
 figlet-font-preview --right Hello         # right-align it; the last of --center / --right wins
+figlet-font-preview --no-fill Hello       # start with Fill background off
+figlet-font-preview --theme light         # light-terminal colours (auto, light or dark; default auto)
 figlet-font-preview --version             # banner on a terminal; plain version line otherwise
 ```
+
+`--theme auto` (the default) asks the terminal for its background colour (OSC 11) at start, then reads `COLORFGBG`, and uses the dark colours when neither answers, as with many multiplexers. While running it follows the terminal's light/dark switches on terminals that send colour-scheme reports (mode 2031); elsewhere a switch takes effect on the next start. On such a terminal set `--theme light` or `--theme dark`, or `FIGLET_FONT_PREVIEW_THEME=light` in the environment; the flag wins over the variable. A set theme does not follow the terminal's switches.
 
 ### Which fonts are shown
 
@@ -95,7 +105,7 @@ The selection is kept while you search and when you clear the search. The previe
 | filters | `esc` | back to the list |
 | style | `↑` / `↓`, `j` / `k` | move |
 | style | `space` / `enter` | change the row |
-| style | `←` / `→`, `h` / `l` | change Align, background Mode, or a slider's value |
+| style | `←` / `→`, `h` / `l` | change Align, background Mode, or a slider's value; `→` / `l` also turn Fill background on or off |
 | style | `esc` | go to the Fonts list, leaving the pane open (below 79 columns Style closes so Fonts can show) |
 | style | `ctrl+o` | close the pane |
 
@@ -118,8 +128,9 @@ Selected fonts always stay visible, whatever is filtered or collapsed. Categorie
 
 Press `ctrl+o` anywhere to slide the Style pane in from the right; it is closed at start. It has its own column, and changes apply immediately. On terminals narrower than 79 columns the Fonts pane steps aside while Style is open and returns when it closes; below 47 columns Style does not open.
 
-- **Align**: cycles left, center and right for the text in the preview; left is the default. `--center` or `--right` sets the starting value, and the last one given wins.
-- **Rainbow**: Seed, Spread and Frequency of the lolcat-style colouring of the highlighted font (defaults match `lolcat -S 20 -p 7 -F 0.05`).
+- **Align**: cycles left, center and right for the text in the preview; left is the default. `--center` or `--right` sets the starting value, and the last one given wins. Alignment places a font's ink (every cell other than a space and the font's fill character), not its blank margins. Right alignment therefore ends on the last ink column, unlike `figlet -r`.
+- **Fill background**: on by default; `--no-fill` starts with it off. A font has a fill character when every row of its space glyph is drawn with one character other than a space or hardblank (`_` in Relief, Slant Relief and Ticks, `=` in Reverse, `.` in Contrast). With Fill on, every row of such a font is padded edge to edge to the preview width with it, in the preview, copies and SVG exports. Fonts without a fill character are unaffected.
+- **Rainbow**: Seed, Spread and Frequency of the lolcat-style colouring of the highlighted font (defaults match `lolcat -S 20 -p 7 -F 0.05`). On a light terminal, colours too pale to reach 3:1 contrast against the background under them are darkened, keeping their hue; the SVG export uses the same colours.
 - **Background**: Mode cycles `theme` (the terminal-adaptive tint; transparent in SVG), `solid` (From), `linear` (From → To along Angle; 0° runs left to right, 90° top to bottom) and `radial` (From at the centre to To at the edges). From and To are RGB sliders with a swatch; rows the mode does not use are dimmed. SVG export uses the same colours.
 
 ## Development

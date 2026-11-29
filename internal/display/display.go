@@ -44,13 +44,24 @@ func (a Align) String() string {
 	return "left"
 }
 
-// Apply pads each block of height rows in lines to this alignment within width.
-func (a Align) Apply(lines []string, height, width int) []string {
+// Apply places the ink of each block of height rows in lines at this
+// alignment within width; fill (figfont.Font.Fill) is not ink.
+func (a Align) Apply(lines []string, height, width int, fill rune) []string {
 	switch a {
 	case AlignCenter:
-		return figfont.Center(lines, height, width)
+		return figfont.Center(lines, height, width, fill)
 	case AlignRight:
-		return figfont.Right(lines, height, width)
+		return figfont.Right(lines, height, width, fill)
+	}
+	return lines
+}
+
+// Render draws Text in f for a preview width columns wide: placed by Align,
+// then filled with f.Fill when Fill is on and the font has one.
+func (s *State) Render(f *figfont.Font, width int) []string {
+	lines := s.Align.Apply(f.Render(s.Text, width), f.Height, width, f.Fill)
+	if s.Fill && f.Fill != 0 {
+		lines = figfont.FillBlocks(lines, f.Height, width, f.Fill)
 	}
 	return lines
 }
@@ -71,6 +82,7 @@ func (it Item) IsHeader() bool { return it.Header != "" }
 type State struct {
 	Text     string
 	Align    Align          // placement of each rendered line block in the preview width
+	Fill     bool           // pad rows of fonts with a fill character (figfont.Font.Fill) edge to edge
 	Collapse bool           // show one representative per exact-duplicate group
 	GroupBy  fontclass.Axis // NoGroup, or the axis the sidebar is grouped by
 	Paint    paint.Style    // colouring of the cursor font and of exports
@@ -85,7 +97,7 @@ type State struct {
 
 // New returns a state over fonts (expected sorted) with the given text.
 func New(fonts []string, text string) *State {
-	return &State{Text: text, fonts: fonts, selected: map[string]bool{}, Collapse: true, GroupBy: NoGroup, Paint: paint.Default()}
+	return &State{Text: text, fonts: fonts, selected: map[string]bool{}, Collapse: true, Fill: true, GroupBy: NoGroup, Paint: paint.Default()}
 }
 
 func (s *State) Query() string                         { return s.query }

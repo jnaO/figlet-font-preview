@@ -343,30 +343,77 @@ func (r *renderer) putString(row []rune) {
 	r.lines = append(r.lines, b.String())
 }
 
-// Center pads each printed line block (height rows, as returned by Render)
-// so its widest row is centred in width columns.
-func Center(lines []string, height, width int) []string {
-	return padBlocks(lines, height, width, func(spare int) int { return spare / 2 })
+// Center places each printed line block so its ink is centred in width
+// columns. Ink is every cell other than a space and fill (0 for none).
+func Center(lines []string, height, width int, fill rune) []string {
+	return placeBlocks(lines, height, width, fill, func(spare int) int { return spare / 2 })
 }
 
-// Right pads each printed line block so its widest row ends at width columns.
-func Right(lines []string, height, width int) []string {
-	return padBlocks(lines, height, width, func(spare int) int { return spare })
+// Right places each printed line block so its ink ends at column width.
+func Right(lines []string, height, width int, fill rune) []string {
+	return placeBlocks(lines, height, width, fill, func(spare int) int { return spare })
 }
 
-// padBlocks indents every row of each block by indent(spare), where spare is
-// width minus the block's widest row (at least 0).
-func padBlocks(lines []string, height, width int, indent func(spare int) int) []string {
+// placeBlocks shifts every row of each block so the block's ink starts at
+// indent(spare), where spare is width minus the ink's width (at least 0).
+// Shifting left drops non-ink cells; cells past width are dropped while they
+// are not ink. A block without ink is left as it is.
+func placeBlocks(lines []string, height, width int, fill rune, indent func(spare int) int) []string {
+	ink := func(c rune) bool { return c != ' ' && c != fill }
 	out := make([]string, len(lines))
 	for i := 0; i < len(lines); i += height {
 		block := lines[i:min(i+height, len(lines))]
-		widest := 0
+		left, right := -1, -1
 		for _, l := range block {
-			widest = max(widest, utf8.RuneCountInString(l))
+			for j, c := range []rune(l) {
+				if ink(c) {
+					if left < 0 || j < left {
+						left = j
+					}
+					right = max(right, j)
+				}
+			}
 		}
-		pad := strings.Repeat(" ", indent(max(width-widest, 0)))
+		if left < 0 {
+			copy(out[i:], block)
+			continue
+		}
+		shift := indent(max(width-(right-left+1), 0)) - left
 		for j, l := range block {
-			out[i+j] = pad + l
+			row := []rune(l)
+			if shift < 0 {
+				row = row[min(-shift, len(row)):]
+			} else {
+				row = append([]rune(strings.Repeat(" ", shift)), row...)
+			}
+			for len(row) > width && !ink(row[len(row)-1]) {
+				row = row[:len(row)-1]
+			}
+			out[i+j] = string(row)
+		}
+	}
+	return out
+}
+
+// FillBlocks replaces the leading and trailing spaces of every row with fill
+// and pads the row with fill to width columns. With width <= 0 each block of
+// height rows is padded to its widest row.
+func FillBlocks(lines []string, height, width int, fill rune) []string {
+	out := make([]string, len(lines))
+	for i := 0; i < len(lines); i += height {
+		block := lines[i:min(i+height, len(lines))]
+		w := width
+		if w <= 0 {
+			for _, l := range block {
+				w = max(w, utf8.RuneCountInString(l))
+			}
+		}
+		for j, l := range block {
+			body := strings.Trim(l, " ")
+			lead := len(l) - len(strings.TrimLeft(l, " "))
+			tail := max(w-lead-utf8.RuneCountInString(body), 0)
+			f := string(fill)
+			out[i+j] = strings.Repeat(f, lead) + body + strings.Repeat(f, tail)
 		}
 	}
 	return out
