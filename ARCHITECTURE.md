@@ -53,12 +53,15 @@ internal/fontclass/
 internal/paint/paint.go
                    THE colour model: RGB, Rainbow.At(row, col) (lolcat formula), Background.At(x, y, w, h)
                    (theme → false; solid/linear/radial sampled at cell centres in box-normalised coordinates, the
-                   same geometry as SVG objectBoundingBox gradients; LinearVector gives the SVG endpoints), Style
+                   same geometry as SVG objectBoundingBox gradients; LinearVector gives the SVG endpoints), Style;
+                   Style.Ink(row, col, bg, ok): THE glyph colour (Rainbow.At, then Legible when Style.Floor.Ratio is set:
+                   all channels scaled by one factor to reach the WCAG contrast ratio against a lighter bg; Theme mode
+                   measures against Floor.Theme); Contrast, Legible
 internal/action/action.go
                    THE action list: id, title, group, in menu order; no keys (each front-end binds its own)
 internal/svgexport/svg.go
                    Render(lines, top, left, style): one <tspan> per non-space rune at its own x, coloured
-                   Rainbow.At(top+r, left+c) so it matches the preview cell; background rect/gradient, none in theme
+                   style.Ink(top+r, left+c) against the canvas background under it (Floor.Theme when transparent); background rect/gradient, none in theme
 internal/display/display.go
                    State: text, Align (left/centre/right; Align.Apply maps to figfont.Center/Right), Fill, Paint (paint.Style), query, selection; Sidebar() and RenderSet(); THE render-set rule;
                    State.Render(font, width): THE text render (Align, then figfont.FillBlocks when Fill is on and the font has a Font.Fill) used by the preview, copy and export
@@ -101,7 +104,8 @@ internal/tui/
                    links mirrored in README.md, disclaimer)
   lolcat.go        the cursor font's colouring from State.Paint: per-rune Rainbow, background flat (theme tint or From)
                    or per cell over preview width × block rows (linear/radial); bgStyle for its header row
-  styles.go        all lipgloss styles (adaptive light/dark); tintColour + themeSeed (background sliders start at the tint)
+  styles.go        all lipgloss styles (adaptive light/dark); tintColour + themeSeed (background sliders start at the tint);
+                   lightFloor: New sets State.Paint.Floor{lightFloor, tint} only on a light background (dark: no floor)
   theme.go         Theme (auto/light/dark), ParseTheme, ApplyTheme: light/dark set the default lipgloss renderer's background
                    explicitly; auto keeps lipgloss/termenv detection (OSC 11 reply, else COLORFGBG, else black = dark), which
                    runs once, at the first HasDarkBackground call (themeSeed in New)

@@ -124,7 +124,7 @@ Press `ctrl+o` anywhere to slide the Style pane in from the right; it is closed 
 
 - **Align**: cycles left, center and right for the text in the preview; left is the default. `--center` or `--right` sets the starting value, and the last one given wins. Alignment places a font's ink (every cell other than a space and the font's fill character), not its blank margins. Right alignment therefore ends on the last ink column, unlike `figlet -r`.
 - **Fill background**: on by default; `--no-fill` starts with it off. A font has a fill character when every row of its space glyph is drawn with one character other than a space or hardblank (`_` in Relief, Slant Relief and Ticks, `=` in Reverse, `.` in Contrast). With Fill on, every row of such a font is padded edge to edge to the preview width with it, in the preview, copies and SVG exports. Fonts without a fill character are unaffected.
-- **Rainbow**: Seed, Spread and Frequency of the lolcat-style colouring of the highlighted font (defaults match `lolcat -S 20 -p 7 -F 0.05`).
+- **Rainbow**: Seed, Spread and Frequency of the lolcat-style colouring of the highlighted font (defaults match `lolcat -S 20 -p 7 -F 0.05`). On a light terminal, colours too pale to reach 3:1 contrast against the background under them are darkened, keeping their hue; the SVG export uses the same colours.
 - **Background**: Mode cycles `theme` (the terminal-adaptive tint; transparent in SVG), `solid` (From), `linear` (From → To along Angle; 0° runs left to right, 90° top to bottom) and `radial` (From at the centre to To at the edges). From and To are RGB sliders with a swatch; rows the mode does not use are dimmed. SVG export uses the same colours.
 
 ## Development
