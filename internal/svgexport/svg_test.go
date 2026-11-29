@@ -69,3 +69,35 @@ func TestRenderBackgrounds(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderFloor(t *testing.T) {
+	tint := paint.RGB{R: 0xEE, G: 0xF0, B: 0xF6}
+	white := paint.RGB{R: 255, G: 255, B: 255}
+	lines := []string{strings.Repeat("#", 60), strings.Repeat("#", 60)}
+	for _, c := range []struct {
+		bg paint.Background
+		on paint.RGB
+	}{
+		{paint.Background{Mode: paint.Theme}, tint},
+		{paint.Background{Mode: paint.Solid, From: white}, white},
+	} {
+		st := paint.Default()
+		st.Background = c.bg
+		st.Floor = paint.Floor{Ratio: 3, Theme: tint}
+		s := string(Render(lines, 0, 0, st))
+		fills := strings.Split(s, `<tspan`)[1:]
+		if len(fills) != 120 {
+			t.Fatalf("%v: %d tspans", c.bg.Mode, len(fills))
+		}
+		for _, f := range fills {
+			hex := f[strings.Index(f, `fill="`)+6:][:7]
+			fg, err := paint.ParseHex(hex)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r := paint.Contrast(fg, c.on); r < 3 {
+				t.Fatalf("%v: %s on %s has contrast %.2f", c.bg.Mode, hex, c.on.Hex(), r)
+			}
+		}
+	}
+}

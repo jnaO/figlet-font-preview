@@ -17,6 +17,7 @@ import (
 	"github.com/jnaO/figlet-font-preview/internal/action"
 	"github.com/jnaO/figlet-font-preview/internal/catalog"
 	"github.com/jnaO/figlet-font-preview/internal/display"
+	"github.com/jnaO/figlet-font-preview/internal/paint"
 )
 
 const (
@@ -104,6 +105,9 @@ func New(cat *catalog.Catalog, text string, align display.Align, fill bool) Mode
 	m.state.Align = align
 	m.state.Fill = fill
 	m.state.Paint.Background.From, m.state.Paint.Background.To = themeSeed()
+	if !lipgloss.HasDarkBackground() {
+		m.state.Paint.Floor = paint.Floor{Ratio: lightFloor, Theme: m.state.Paint.Background.From}
+	}
 	m.items = m.state.Sidebar()
 	return m
 }

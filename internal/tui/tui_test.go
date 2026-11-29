@@ -430,6 +430,25 @@ func TestLolcatBackgroundModes(t *testing.T) {
 	}
 }
 
+func TestLolcatFloor(t *testing.T) {
+	trueColour(t)
+	tint := paint.RGB{R: 0xEE, G: 0xF0, B: 0xF6}
+	for _, bg := range []paint.Background{{Mode: paint.Theme}, {Mode: paint.Solid, From: paint.RGB{R: 255, G: 255, B: 255}}} {
+		st := paint.Default()
+		st.Background = bg
+		st.Floor = paint.Floor{Ratio: 3, Theme: tint}
+		cell, ok := bg.At(0, 0, 6, 1)
+		fg := st.Ink(0, 0, cell, ok)
+		if fg == st.Rainbow.At(0, 0) {
+			t.Fatalf("%v: the floor should darken rune (0,0)", bg.Mode)
+		}
+		out := strings.Join(lolcat([]string{"ab"}, 6, st), "")
+		if want := fmt.Sprintf("38;2;%d;%d;%d", fg.R, fg.G, fg.B); !strings.Contains(out, want) {
+			t.Fatalf("%v: rune (0,0) lacks the floored colour %s: %q", bg.Mode, want, out)
+		}
+	}
+}
+
 func TestSlidersWrapClampAndRespectMode(t *testing.T) {
 	st := paint.Default()
 	st.Rainbow.Seed = 254

@@ -9,6 +9,10 @@ import (
 // tintColour is the cursor font's theme background; themeSeed reads it too.
 var tintColour = lipgloss.AdaptiveColor{Light: "#EEF0F6", Dark: "#323846"}
 
+// lightFloor is the minimum contrast of the cursor font's rainbow on a light
+// terminal (paint.Floor.Ratio).
+const lightFloor = 3
+
 // themeSeed returns the From and To colours the background sliders start at:
 // the resolved tint, and black on a dark terminal or white on a light one.
 func themeSeed() (from, to paint.RGB) {

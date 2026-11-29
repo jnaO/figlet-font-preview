@@ -24,8 +24,9 @@ const (
 const fontFamily = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
 // Render writes lines as SVG. top and left are the rows and columns trimmed
-// off the block before it reached here: rune (r, c) gets st.Rainbow.At(top+r,
-// left+c), the colour the preview gives that cell. Each rune is placed at its
+// off the block before it reached here: rune (r, c) gets st.Ink(top+r,
+// left+c) on the canvas background under it, the colour the preview gives
+// that cell when the backgrounds agree. Each rune is placed at its
 // own x so the grid holds whatever monospace font the viewer substitutes. The
 // background follows st.Background over the whole canvas; Theme leaves it
 // transparent.
@@ -48,7 +49,8 @@ func Render(lines []string, top, left int, st paint.Style) []byte {
 		for _, ch := range line {
 			if ch != ' ' {
 				x := float64(c+margin) * cellW
-				fmt.Fprintf(&b, `<tspan x="%s" fill="%s">%s</tspan>`, num(x), st.Rainbow.At(top+r, left+c).Hex(), escape(ch))
+				bg, ok := st.Background.At(c+margin, r+margin, cols+2*margin, len(lines)+2*margin)
+				fmt.Fprintf(&b, `<tspan x="%s" fill="%s">%s</tspan>`, num(x), st.Ink(top+r, left+c, bg, ok).Hex(), escape(ch))
 			}
 			c++
 		}

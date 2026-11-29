@@ -47,3 +47,18 @@ func TestApplyTheme(t *testing.T) {
 		}
 	}
 }
+
+func TestThemeSetsFloor(t *testing.T) {
+	prev := lipgloss.HasDarkBackground()
+	t.Cleanup(func() { lipgloss.SetHasDarkBackground(prev) })
+	cat := testModel(t, 1).cat
+	ApplyTheme(ThemeLight)
+	light := New(cat, "ab", 0, true).state.Paint.Floor
+	if want := (paint.Floor{Ratio: 3, Theme: paint.RGB{R: 0xEE, G: 0xF0, B: 0xF6}}); light != want {
+		t.Errorf("light: Floor = %+v, want %+v", light, want)
+	}
+	ApplyTheme(ThemeDark)
+	if dark := New(cat, "ab", 0, true).state.Paint.Floor; dark != (paint.Floor{}) {
+		t.Errorf("dark: Floor = %+v, want none", dark)
+	}
+}
