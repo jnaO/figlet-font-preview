@@ -31,7 +31,7 @@ func TestNoFontsMessage(t *testing.T) {
 }
 
 func TestNoFontsScreenFits(t *testing.T) {
-	m := New(catalog.Discover(nil), "ab", display.AlignLeft)
+	m := New(catalog.Discover(nil), "ab", display.AlignLeft, true)
 	<-m.loaded
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	view := next.(Model).View()

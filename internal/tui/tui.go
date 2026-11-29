@@ -72,7 +72,8 @@ type Model struct {
 }
 
 // New builds the model and starts parsing every font in the background.
-func New(cat *catalog.Catalog, text string, align display.Align) Model {
+// align and fill are the starting Align and Fill.
+func New(cat *catalog.Catalog, text string, align display.Align, fill bool) Model {
 	ti := textarea.New()
 	ti.ShowLineNumbers = false
 	ti.EndOfBufferCharacter = ' '
@@ -101,6 +102,7 @@ func New(cat *catalog.Catalog, text string, align display.Align) Model {
 		preview: viewport.New(0, 0),
 	}
 	m.state.Align = align
+	m.state.Fill = fill
 	m.state.Paint.Background.From, m.state.Paint.Background.To = themeSeed()
 	m.items = m.state.Sidebar()
 	return m

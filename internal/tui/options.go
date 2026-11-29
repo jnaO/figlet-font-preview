@@ -18,6 +18,7 @@ type optKind int
 
 const (
 	optAlign optKind = iota
+	optFill
 	optCollapse
 	optGroupBy
 	optSimilar
@@ -136,7 +137,7 @@ func filterRows() []optRow {
 
 // styleRows lists the Style pane's rows in display order.
 func styleRows() []optRow {
-	return append([]optRow{{kind: optAlign}}, paintRows()...)
+	return append([]optRow{{kind: optAlign}, {kind: optFill}}, paintRows()...)
 }
 
 // rowCursor is a selectable-row cursor and scroll offset over a row list.
@@ -220,6 +221,12 @@ func (m *Model) applyOption(r optRow, dir int) {
 		n := display.NumAligns
 		s.Align = display.Align((int(s.Align) + dir + n) % n)
 		m.refreshPreview(false)
+		return
+	case optFill:
+		if dir > 0 {
+			s.Fill = !s.Fill
+			m.refreshPreview(false)
+		}
 		return
 	case optSlider:
 		if sliders[r.slider].enabled(s.Paint.Background.Mode) {
@@ -318,6 +325,8 @@ func (m Model) optionLine(r optRow, cursor bool, width int) string {
 	switch r.kind {
 	case optAlign:
 		line = alignLine(s.Align)
+	case optFill:
+		line = check(s.Fill) + " Fill background"
 	case optCollapse:
 		line = check(s.Collapse) + " Collapse duplicates"
 		if !ready {

@@ -124,7 +124,7 @@ func testModel(t *testing.T, n int) Model {
 			t.Fatal(err)
 		}
 	}
-	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft)
+	m := New(catalog.Discover([]string{dir}), "ab", display.AlignLeft, true)
 	m.state.Collapse = false // the fixtures are identical copies of one font
 	<-m.loaded
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
@@ -255,6 +255,52 @@ func TestStyleAlignCycler(t *testing.T) {
 	}
 	if !strings.Contains(m.styleView(), "‹ right ›") {
 		t.Fatal("Align row should read ‹ right ›")
+	}
+}
+
+func TestStyleFillToggle(t *testing.T) {
+	m := toOption(t, settle(key(resize(testModel(t, 3), 100, 30), "ctrl+o")), optFill)
+	if !m.state.Fill || !strings.Contains(m.styleView(), "[x] Fill background") {
+		t.Fatal("Fill should start on and read [x] Fill background")
+	}
+	if m = key(m, "space"); m.state.Fill || !strings.Contains(m.styleView(), "[ ] Fill background") {
+		t.Fatal("space should turn Fill off")
+	}
+	if m = key(m, "left"); m.state.Fill {
+		t.Fatal("left should not turn Fill on")
+	}
+	if m = key(m, "right"); !m.state.Fill {
+		t.Fatal("right should turn Fill on")
+	}
+}
+
+func TestCopyFillFontFilled(t *testing.T) {
+	var got string
+	writeClipboard = func(s string) error { got = s; return nil }
+	t.Cleanup(func() { writeClipboard = clipboard.WriteAll })
+	data, err := os.ReadFile("../figfont/testdata/slant-relief.flf")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "relief.flf"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(catalog.Discover([]string{dir}), "jnaO", display.AlignCenter, true)
+	<-m.loaded
+	m = resize(m, 100, 30)
+	w := m.previewWidth()
+	for _, fill := range []bool{true, false} {
+		m.state.Fill = fill
+		next, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlY})
+		next.(Model).Update(cmd())
+		rows := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
+		for i, row := range rows {
+			filled := len([]rune(row)) == w && !strings.ContainsRune(row, ' ')
+			if filled != fill {
+				t.Errorf("fill %v: row %d (%d columns of %d) is %q", fill, i, len([]rune(row)), w, row)
+			}
+		}
 	}
 }
 
@@ -927,7 +973,7 @@ func TestCollapseStartsOnAndFoldsIdenticalFonts(t *testing.T) {
 	if len(m.items) != 1 || m.items[0].Dups != 3 {
 		t.Fatalf("items %+v, want one row with 3 duplicates", m.items)
 	}
-	if !New(m.cat, "ab", display.AlignLeft).state.Collapse {
+	if !New(m.cat, "ab", display.AlignLeft, true).state.Collapse {
 		t.Fatal("a fresh model should start with Collapse on")
 	}
 }

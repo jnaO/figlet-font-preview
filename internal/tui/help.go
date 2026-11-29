@@ -53,7 +53,7 @@ var paneKeys = []struct {
 	{"Style", []paneKey{
 		{"↑ ↓ j k", "move"},
 		{"space enter", "change the row"},
-		{"← → h l", "change Align, Mode, slider"},
+		{"← → h l", "change Align, Mode, slider; → l toggle Fill"},
 		{"esc", "go to the Fonts list"},
 		{"ctrl+o", "close the pane"},
 	}},
