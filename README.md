@@ -1,5 +1,11 @@
 # figlet-font-preview
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/logo-light.svg">
+  <img alt="figlet-font-preview rendered in the Slant Relief font" src=".github/assets/logo-light.svg">
+</picture>
+
 An interactive figlet font renderer: type a short text and see it rendered in every FIGlet and TOIlet font installed on your computer, with a fuzzy-searchable, multi-select font sidebar for comparing fonts side by side.
 
 It renders fonts itself, so the `figlet` program does not need to be installed. Only the font files do.
