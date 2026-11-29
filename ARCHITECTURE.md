@@ -25,7 +25,7 @@ Nothing below `internal/tui` imports Bubble Tea, bubbles or lipgloss (check: `go
 .goreleaser.yaml                  release builds (CGO off; darwin/linux/windows × amd64/arm64; -X main.version), darwin
                                   sign + notarize (quill, after build and before archiving; off in snapshots), archives
                                   (with man/, completions/ and THIRD_PARTY_NOTICES), checksums, homebrew_casks → jnaO/homebrew-tap (HOMEBREW_TAP_TOKEN, figlet dependency, manpage + bash/zsh/fish completion stanzas)
-cmd/figlet-font-preview/main.go   registerFlags(fs) defines the flags (--font-dir repeatable, --center/--right write one display.Align, the last one given wins, --version: -X main.version ldflag, else build-info module version, else "dev"), positional text (default "Hello"); roots = catalog.DefaultRoots() + --font-dir; --version on a terminal prints the banner (printVersion: term.IsTerminal/GetSize, else the plain line)
+cmd/figlet-font-preview/main.go   registerFlags(fs) defines the flags into one options struct (--font-dir repeatable, --center/--right write one display.Align, the last one given wins, --no-fill, --version: -X main.version ldflag, else build-info module version, else "dev"), positional text (default "Hello"); roots = catalog.DefaultRoots() + --font-dir; --version on a terminal prints the banner (printVersion: term.IsTerminal/GetSize, else the plain line)
 cmd/figlet-font-preview/banner.go the --version banner: bannerFont(cat, width) picks AMC AAA01 (from the roots, measured at call time, used when widestWord fits), else the
                                   embedded banner/small/mini by bannerTable (min width = widestWord, drift-tested), else none; versionLines centres and appends the version
 cmd/figlet-font-preview/fonts/    banner.flf, small.flf, mini.flf: FIGlet 2.2.5 fonts, byte for byte, go:embed'd (BSD-3 notice in THIRD_PARTY_NOTICES)
@@ -36,12 +36,12 @@ completions/figlet-font-preview.{bash,zsh,fish}
                                   static shell completions (flags + directories after --font-dir); the same drift test checks
                                   each file names every flag. Brew links the zsh file as _figlet-font-preview
 internal/figfont/
-  font.go          Parse/ParseFile: flf2a + tlf2a headers, zip-archived fonts, glyph table; THE font parser
+  font.go          Parse/ParseFile: flf2a + tlf2a headers, zip-archived fonts, glyph table; THE font parser; Font.Fill (fillChar)
   reader.go        byte-level line reader reproducing figlet's myfgets, header sscanf subset, C strtol (code tags)
   font.go/GlyphKey exact-duplicate key (glyph table is private to figfont)
-  render.go        Font.Render(text, width): THE renderer — port of figlet's layout, smushing, RTL and word wrap; Center/Right/Trim/TrimBlock block helpers
+  render.go        Font.Render(text, width): THE renderer — port of figlet's layout, smushing, RTL and word wrap; Center/Right (ink placement)/FillBlocks/Trim/TrimBlock block helpers
   golden_test.go   every installed font vs the figlet binary, unwrapped and wrapped; skips without figlet/fonts
-  font_test.go     portable fixture tests (testdata/: tiny flf, zipped flf, 0x7F-hardblank tlf, RTL flf)
+  font_test.go     portable fixture tests (testdata/: tiny flf, zipped flf, 0x7F-hardblank tlf, RTL flf, slant-relief.flf fill font + the owner's centred block)
 internal/catalog/catalog.go
                    SystemRoots (package-manager dirs, empty on Windows; the only roots tests use), DefaultRoots() = SystemRoots + ~/figlet-fonts;
                    Discover(roots): recursive walk following symlinks, *.flf/*.tlf only, dedupe by real path
@@ -60,7 +60,8 @@ internal/svgexport/svg.go
                    Render(lines, top, left, style): one <tspan> per non-space rune at its own x, coloured
                    Rainbow.At(top+r, left+c) so it matches the preview cell; background rect/gradient, none in theme
 internal/display/display.go
-                   State: text, Align (left/centre/right; Align.Apply maps to figfont.Center/Right), Paint (paint.Style), query, selection; Sidebar() and RenderSet(); THE render-set rule
+                   State: text, Align (left/centre/right; Align.Apply maps to figfont.Center/Right), Fill, Paint (paint.Style), query, selection; Sidebar() and RenderSet(); THE render-set rule;
+                   State.Render(font, width): THE text render (Align, then figfont.FillBlocks when Fill is on and the font has a Font.Fill) used by the preview, copy and export
 internal/tui/
   tui.go           Bubble Tea model: framed, labelled text bar (textBar; grows to maxTextLines rows), left column (sidebarView: fontsView = search, count,
                    cursor/pick legend, list; filtersView = filter window, each in its own frame), unframed preview viewport, footer.
@@ -86,12 +87,12 @@ internal/tui/
                    has one binding
   options.go       row vocabulary shared by both panes (optRow, optKind, rowCursor, applyOption, optionLine(row, cursor, width)):
                    filterRows (Fonts pane: Collapse, Group by, Similar to the cursor font, one row per facet value, Clear filters;
-                   optAxis/optHeading rows are not selectable) and styleRows (the Align cycler, then paintRows). Style is the
+                   optAxis/optHeading rows are not selectable) and styleRows (the Align cycler, the Fill background checkbox, then paintRows). Style is the
                    right-hand column toggled by global ctrl+o (toggleStyle; slides in/out via slideMsg, panelW feeds previewWidth;
                    refused below styleFitWidth = 47), itemsChanged (keeps the cursor font), buildIndex/indexMsg
   paintopts.go     colour rows of the Style pane: slider specs (range, step, wrap period, which background modes
                    enable them), stepSlider, slider/heading/mode line rendering
-  copy.go          cursorBlock: THE cursor-font render shared by copy and export (preview width, State.Align.Apply, figfont.TrimBlock);
+  copy.go          cursorBlock: THE cursor-font render shared by copy and export (preview width, State.Render, figfont.TrimBlock);
                    global ctrl+y copyCursor → writeClipboard (atotto/clipboard: pbcopy on macOS; a var tests replace);
                    setStatus footer messages clear after statusFor
   export.go        global ctrl+s exportCursor → svgexport.Render with State.Paint → writeNew (O_EXCL, -2, -3 … suffixes)
